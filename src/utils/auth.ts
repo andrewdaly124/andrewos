@@ -3,7 +3,7 @@
 import { getLocalStorage, setLocalStorage } from "./localStorage";
 
 const clientId = "86f2aac0dda0438992d072148cf2d397";
-//@ts-ignore
+// @ts-expect-error dont wanna think ab this
 const redirectUri = import.meta.env.VITE_APP_REDIRECT_URI;
 
 export const SPOTIFY_API_BUCKET = "SPOTIFY_AUTH_V1";

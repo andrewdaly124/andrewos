@@ -1,5 +1,7 @@
-import { useState } from "react";
+import dayjs from "dayjs";
+import { useMemo, useState } from "react";
 
+import { exhaustive } from "../../../../../utils/typeUtils";
 import { useSpotifyStore } from "../../../../../zustand";
 import { usePopulateSongs } from "../../../../hooks/usePopulateSongs";
 import { Dropdown, ListItem } from "../../../Dropdown";
@@ -24,8 +26,8 @@ const SORT_OPTIONS: Record<SongsSort, string> = {
   length: "Track Length",
 };
 
-const SORT_OPTIONS_ARR = (() => {
-  const arr: ListItem[] = [];
+const SORT_OPTIONS_ARR: ListItem<SongsSort>[] = (() => {
+  const arr = [];
   for (const key of SORT_KEYS) {
     arr.push({ key: key, label: SORT_OPTIONS[key] });
   }
@@ -33,17 +35,19 @@ const SORT_OPTIONS_ARR = (() => {
 })();
 
 export function Songs() {
-  const tracks = useSpotifyStore((state) => state.tracks);
-
   const { populateSongs, loading } = usePopulateSongs();
 
-  const sortType = useState<SongsSort>("track");
+  const [sortBy, setSortBy] = useState<SongsSort>("track");
+
+  const tracks = useSortedSongs({ sortBy, reverse: false });
 
   return (
     <SimpleDrawer buttonText="Get Songs" onClick={populateSongs}>
       <Dropdown
-        onSelect={(key) => console.log(key)}
+        value={sortBy}
+        onSelect={setSortBy}
         options={SORT_OPTIONS_ARR}
+        placeholder="Sort by"
       />
       {loading && "Loading songs..."}
       {!loading &&
@@ -55,4 +59,76 @@ export function Songs() {
         ))}
     </SimpleDrawer>
   );
+}
+
+function useSortedSongs({
+  sortBy,
+  reverse,
+}: {
+  sortBy: SongsSort;
+  reverse: boolean;
+}) {
+  const tracks = useSpotifyStore((state) => state.tracks);
+
+  const sortedSongs = useMemo(() => {
+    if (tracks === null) {
+      return null;
+    }
+
+    let sortTracks:
+      | ((
+          a: SpotifyApi.SavedTrackObject,
+          b: SpotifyApi.SavedTrackObject
+        ) => number)
+      | null = null;
+
+    switch (sortBy) {
+      case "track":
+        sortTracks = (a, b) => {
+          return a.track.name.localeCompare(b.track.name);
+        };
+        break;
+      case "artist":
+        sortTracks = (a, b) => {
+          return a.track.artists[0].name.localeCompare(b.track.artists[0].name);
+        };
+        break;
+      case "album":
+        sortTracks = (a, b) => {
+          return a.track.album.name.localeCompare(b.track.album.name);
+        };
+        break;
+      case "added":
+        sortTracks = (a, b) => {
+          return dayjs(a.added_at).isBefore(dayjs(b.added_at)) ? 1 : -1;
+        };
+        break;
+      case "release":
+        sortTracks = (a, b) => {
+          return dayjs(a.track.album.release_date).isBefore(
+            dayjs(b.track.album.release_date)
+          )
+            ? 1
+            : -1;
+        };
+        break;
+      case "length":
+        sortTracks = (a, b) => {
+          return a.track.duration_ms - b.track.duration_ms;
+        };
+        break;
+      default:
+        exhaustive("song sort", sortBy);
+    }
+
+    if (sortTracks === null) {
+      return null;
+    }
+
+    const sorted = structuredClone(tracks);
+    sorted.sort((a, b) => (reverse ? sortTracks(b, a) : sortTracks(a, b)));
+    return sorted;
+  }, [reverse, sortBy, tracks]);
+
+  return sortedSongs;
 }

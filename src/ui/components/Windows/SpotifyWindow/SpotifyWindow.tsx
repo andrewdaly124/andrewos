@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
 import { closeSpotifyWindow } from "../../../../redux/actions";
@@ -7,7 +7,6 @@ import {
   getSpotifyWindowOpen,
 } from "../../../../redux/selectors";
 import { APP_NAMES } from "../../../../types/shortcuts";
-import { exhaustive } from "../../../../utils/typeUtils";
 import CD_AUDIO_CD_ICO from "../../../assets/windows98-icons/cd_audio_cd.ico";
 import MSG_INFORMATION_ICO from "../../../assets/windows98-icons/msg_information.ico";
 import WM_FILE_ICO from "../../../assets/windows98-icons/wm_file.ico";
@@ -110,16 +109,33 @@ function TabsContainer({ selectedTab }: { selectedTab: SpotifyTab }) {
 }
 
 function Tabs({ selectedTab }: { selectedTab: SpotifyTab }) {
-  switch (selectedTab) {
-    case "INFO":
-      return <Info />;
-    case "PLAYLISTS":
-      return <Playlists />;
-    case "SONGS":
-      return <Songs />;
-    default:
-      exhaustive("spotify tab", selectedTab);
-  }
+  return (
+    <>
+      <Tab selectedTab={selectedTab} tab="INFO">
+        <Info />
+      </Tab>
+      <Tab selectedTab={selectedTab} tab="PLAYLISTS">
+        <Playlists />
+      </Tab>
+      <Tab selectedTab={selectedTab} tab="SONGS">
+        <Songs />
+      </Tab>
+    </>
+  );
+}
 
-  return null;
+function Tab({
+  selectedTab,
+  tab,
+  children,
+}: {
+  selectedTab: SpotifyTab;
+  tab: SpotifyTab;
+  children: ReactNode;
+}) {
+  return (
+    <span style={{ display: selectedTab === tab ? "grid" : "none" }}>
+      {children}
+    </span>
+  );
 }

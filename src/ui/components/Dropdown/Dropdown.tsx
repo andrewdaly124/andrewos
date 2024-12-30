@@ -6,22 +6,31 @@ import {
   ListBoxItem,
   Popover,
   Select,
-  SelectValue,
 } from "react-aria-components";
 
 import styles from "./Dropdown.module.scss";
 
-export type ListItem = {
+export type ListItem<T> = {
   label: string;
-  key: string;
+  key: T;
 };
 
-type DropdownProps = {
-  options: ListItem[];
-  onSelect: (key: string) => void;
+type DropdownProps<T> = {
+  value: T;
+  options: ListItem<T>[];
+  onSelect: (key: T) => void;
+  placeholder?: string;
 };
 
-export function Dropdown({ options, onSelect }: DropdownProps) {
+export function Dropdown<T = string>({
+  value,
+  options,
+  onSelect,
+  placeholder,
+}: DropdownProps<T>) {
+  // TODO (ada): can't i just use react aria components correctly
+  const properLabel = options.find((option) => option.key === value)?.label;
+
   const onSelectWrapper = useCallback(
     (ariaKey: Key) => {
       // Why
@@ -44,18 +53,19 @@ export function Dropdown({ options, onSelect }: DropdownProps) {
     [onSelect, options]
   );
 
+  // TODO (ada): as string?
   return (
     <Select
+      selectedKey={value as string}
       onSelectionChange={onSelectWrapper}
-      aria-label={`Dropdown ${"testid"}`}
+      placeholder={placeholder}
+      aria-label={`dropdown-${"testid"}`}
     >
-      <Button className={styles.dropdown}>
-        <SelectValue />
-      </Button>
+      <Button className={styles.dropdown}>{properLabel ?? placeholder}</Button>
       <Popover>
         <ListBox className={styles.popover}>
           {options.map((option) => (
-            <ListBoxItem className={styles.item} key={option.key}>
+            <ListBoxItem className={styles.item} key={option.key as string}>
               {option.label}
             </ListBoxItem>
           ))}
