@@ -1,3 +1,4 @@
+import { AgGridReactProps } from "ag-grid-react";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
 
@@ -5,6 +6,7 @@ import { exhaustive } from "../../../../../utils/typeUtils";
 import { useSpotifyStore } from "../../../../../zustand";
 import { usePopulateSongs } from "../../../../hooks/usePopulateSongs";
 import { Dropdown, ListItem } from "../../../Dropdown";
+import { Grid } from "../../../Grid";
 import { SimpleDrawer } from "../../../SimpleDrawer";
 
 const SORT_KEYS = [
@@ -42,23 +44,53 @@ export function Songs() {
   const tracks = useSortedSongs({ sortBy, reverse: false });
 
   return (
-    <SimpleDrawer buttonText="Get Songs" onClick={populateSongs}>
-      <Dropdown
-        value={sortBy}
-        onSelect={setSortBy}
-        options={SORT_OPTIONS_ARR}
-        placeholder="Sort by"
-      />
-      {loading && "Loading songs..."}
-      {!loading &&
-        tracks &&
-        tracks.map((track, i) => (
-          <div key={track.track.id}>
-            {i}:{track.track.name}
-          </div>
-        ))}
-    </SimpleDrawer>
+    <>
+      <SimpleDrawer buttonText="Get Songs" onClick={populateSongs}>
+        <Dropdown
+          value={sortBy}
+          onSelect={setSortBy}
+          options={SORT_OPTIONS_ARR}
+          placeholder="Sort by"
+        />
+        {loading && "Loading songs..."}
+        {!loading &&
+          tracks &&
+          tracks.map((track, i) => (
+            <div key={track.track.id}>
+              {i}:{track.track.name}
+            </div>
+          ))}
+      </SimpleDrawer>
+      {!loading && <SongsGrid />}
+    </>
   );
+}
+
+function SongsGrid() {
+  const tracks = useSpotifyStore((state) => state.tracks);
+
+  const gridDate = useMemo(() => {
+    if (tracks === null) {
+      return [];
+    }
+
+    const gridData: AgGridReactProps["rowData"] = [];
+
+    for (const track of tracks) {
+      gridData.push({
+        title: track.track.name,
+        artist: track.track.artists[0].name,
+        album: track.track.album.name,
+        release_date: dayjs(track.track.album.release_date).toString(),
+        duration: track.track.duration_ms,
+        added_at: dayjs(track.added_at).toString(),
+      });
+    }
+
+    return gridData;
+  }, [tracks]);
+
+  return <Grid data={gridDate} />;
 }
 
 function useSortedSongs({
@@ -126,6 +158,8 @@ function useSortedSongs({
     }
 
     const sorted = structuredClone(tracks);
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-ignore so lame, tsc flags sorttracks as maybe null here, which it isnt
     sorted.sort((a, b) => (reverse ? sortTracks(b, a) : sortTracks(a, b)));
     return sorted;
   }, [reverse, sortBy, tracks]);

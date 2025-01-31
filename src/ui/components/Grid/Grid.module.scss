@@ -1,0 +1,20 @@
+.grid {
+  border-radius: 0;
+
+  * {
+    border-radius: 0;
+    padding: 0;
+    font-weight: 700;
+    transition: none;
+  }
+}
+
+.header {
+  background-color: var(--window-bg-color);
+  border: var(--window-border-outset);
+  height: 32px;
+
+  display: grid;
+  align-items: center;
+  justify-content: center;
+}
