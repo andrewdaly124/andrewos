@@ -5,35 +5,23 @@ import styles from "./Grid.module.scss";
 
 type GridProps = {
   data: AgGridReactProps["rowData"];
+  // TODO (generic typed params)
+  columnDefs: AgGridReactProps["columnDefs"];
 };
 
-export function Grid({ data }: GridProps) {
-  const columnDefs: AgGridReactProps["columnDefs"] = [
-    {
-      field: "title",
-      headerClass: styles.header,
-    },
-    {
-      field: "artist",
-      headerClass: styles.header,
-    },
-    {
-      field: "album",
-      headerClass: styles.header,
-    },
-    {
-      field: "release_date",
-      headerClass: styles.header,
-    },
-    {
-      field: "duration",
-      headerClass: styles.header,
-    },
-    {
-      field: "added_at",
-      headerClass: styles.header,
-    },
-  ];
+export function Grid({ data, columnDefs }: GridProps) {
+  const onSortChanged = useCallback<
+    NonNullable<AgGridReactProps["onSortChanged"]>
+  >((e) => {
+    if (!e || !e.columns || e.columns.length === 0) {
+      console.warn("[SORT]: No event or sorting context");
+      return;
+    }
+
+    // TODO (something about this)
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const last = e.columns.length - 1;
+  }, []);
 
   return (
     <div style={{ height: "800px" }}>
@@ -41,6 +29,7 @@ export function Grid({ data }: GridProps) {
         className={styles.grid}
         rowData={data}
         columnDefs={columnDefs}
+        onSortChanged={onSortChanged}
         gridOptions={{
           headerHeight: 32,
         }}

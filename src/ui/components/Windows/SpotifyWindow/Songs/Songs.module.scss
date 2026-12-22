@@ -1,0 +1,9 @@
+.header {
+  background-color: var(--window-bg-color);
+  border: var(--window-border-outset);
+  height: 32px;
+
+  display: grid;
+  align-items: center;
+  justify-content: center;
+}

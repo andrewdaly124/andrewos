@@ -1,6 +1,6 @@
 import { AgGridReactProps } from "ag-grid-react";
 import dayjs from "dayjs";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { exhaustive } from "../../../../../utils/typeUtils";
 import { useSpotifyStore } from "../../../../../zustand";
@@ -8,6 +8,7 @@ import { usePopulateSongs } from "../../../../hooks/usePopulateSongs";
 import { Dropdown, ListItem } from "../../../Dropdown";
 import { Grid } from "../../../Grid";
 import { SimpleDrawer } from "../../../SimpleDrawer";
+import styles from "./Songs.module.scss";
 
 const SORT_KEYS = [
   "track",
@@ -41,7 +42,7 @@ export function Songs() {
 
   const [sortBy, setSortBy] = useState<SongsSort>("track");
 
-  const tracks = useSortedSongs({ sortBy, reverse: false });
+  //const tracks = useSortedSongs({ sortBy, reverse: false });
 
   return (
     <>
@@ -53,23 +54,26 @@ export function Songs() {
           placeholder="Sort by"
         />
         {loading && "Loading songs..."}
-        {!loading &&
+        {/*
+        !loading &&
           tracks &&
           tracks.map((track, i) => (
             <div key={track.track.id}>
               {i}:{track.track.name}
             </div>
-          ))}
+          ))
+        */}
+        {!loading && <SongsGrid />}
       </SimpleDrawer>
-      {!loading && <SongsGrid />}
     </>
   );
 }
 
 function SongsGrid() {
   const tracks = useSpotifyStore((state) => state.tracks);
+  const sortSongs = useSortSongs();
 
-  const gridDate = useMemo(() => {
+  const gridData = useMemo(() => {
     if (tracks === null) {
       return [];
     }
@@ -90,7 +94,40 @@ function SongsGrid() {
     return gridData;
   }, [tracks]);
 
-  return <Grid data={gridDate} />;
+  const columnDefs: AgGridReactProps["columnDefs"] = [
+    {
+      field: "title",
+      headerClass: styles.header,
+      comparator: (a, b) => sortSongs("track")?.(a, b) ?? 0,
+    },
+    {
+      field: "artist",
+      headerClass: styles.header,
+      comparator: (a, b) => sortSongs("artist")?.(a, b) ?? 0,
+    },
+    {
+      field: "album",
+      headerClass: styles.header,
+      comparator: (a, b) => sortSongs("album")?.(a, b) ?? 0,
+    },
+    {
+      field: "release_date",
+      headerClass: styles.header,
+      comparator: (a, b) => sortSongs("release")?.(a, b) ?? 0,
+    },
+    {
+      field: "duration",
+      headerClass: styles.header,
+      comparator: (a, b) => sortSongs("length")?.(a, b) ?? 0,
+    },
+    {
+      field: "added_at",
+      headerClass: styles.header,
+      comparator: (a, b) => sortSongs("added")?.(a, b) ?? 0,
+    },
+  ];
+
+  return <Grid data={gridData} columnDefs={columnDefs} />;
 }
 
 function useSortedSongs({
@@ -101,68 +138,54 @@ function useSortedSongs({
   reverse: boolean;
 }) {
   const tracks = useSpotifyStore((state) => state.tracks);
+  const sortSongs = useSortSongs();
 
   const sortedSongs = useMemo(() => {
-    if (tracks === null) {
-      return null;
-    }
+    const comparator = sortSongs(sortBy);
 
-    let sortTracks:
-      | ((
-          a: SpotifyApi.SavedTrackObject,
-          b: SpotifyApi.SavedTrackObject
-        ) => number)
-      | null = null;
-
-    switch (sortBy) {
-      case "track":
-        sortTracks = (a, b) => {
-          return a.track.name.localeCompare(b.track.name);
-        };
-        break;
-      case "artist":
-        sortTracks = (a, b) => {
-          return a.track.artists[0].name.localeCompare(b.track.artists[0].name);
-        };
-        break;
-      case "album":
-        sortTracks = (a, b) => {
-          return a.track.album.name.localeCompare(b.track.album.name);
-        };
-        break;
-      case "added":
-        sortTracks = (a, b) => {
-          return dayjs(a.added_at).isBefore(dayjs(b.added_at)) ? 1 : -1;
-        };
-        break;
-      case "release":
-        sortTracks = (a, b) => {
-          return dayjs(a.track.album.release_date).isBefore(
-            dayjs(b.track.album.release_date)
-          )
-            ? 1
-            : -1;
-        };
-        break;
-      case "length":
-        sortTracks = (a, b) => {
-          return a.track.duration_ms - b.track.duration_ms;
-        };
-        break;
-      default:
-        exhaustive("song sort", sortBy);
-    }
-
-    if (sortTracks === null) {
+    if (tracks === null || comparator === null) {
       return null;
     }
 
     const sorted = structuredClone(tracks);
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore so lame, tsc flags sorttracks as maybe null here, which it isnt
-    sorted.sort((a, b) => (reverse ? sortTracks(b, a) : sortTracks(a, b)));
+    sorted.sort((a, b) => (reverse ? comparator(b, a) : comparator(a, b)));
     return sorted;
-  }, [reverse, sortBy, tracks]);
+  }, [reverse, sortBy, sortSongs, tracks]);
 
   return sortedSongs;
+}
+
+function useSortSongs() {
+  const sortSongs = useCallback((sortBy: SongsSort) => {
+    let sortSongs: ((a: string, b: string) => number) | null = null;
+
+    switch (sortBy) {
+      case "track":
+      case "artist":
+      case "album":
+        sortSongs = (a, b) => {
+          return a.localeCompare(b) ?? 0;
+        };
+        break;
+      case "release":
+      case "added":
+        sortSongs = (a, b) => {
+          return dayjs(a).isBefore(dayjs(b)) ? 1 : -1;
+        };
+        break;
+      case "length":
+        sortSongs = (a, b) => {
+          return Number(a) - Number(b);
+        };
+        break;
+      default:
+        exhaustive("song sort", sortBy);
+    }
+
+    return sortSongs;
+  }, []);
+
+  return sortSongs;
 }

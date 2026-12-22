@@ -7,6 +7,7 @@ import react from "@vitejs/plugin-react-swc";
 export default defineConfig({
   base: "",
   plugins: [react(), svgr()],
+  server: { host: "127.0.0.1" },
   test: {
     globals: true,
     environment: "jsdom",
